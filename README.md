@@ -1,24 +1,21 @@
 # MAVRIX Wordle & Hangman
 
-A static, GitHub Pages-ready word game collection. Both Wordle and Hangman draw random answers from the same editable word bank.
-
-## What's included in this build
-
-- **89 total entries** in the shared word bank. The standalone entry `do` has been removed, and `xbox`, `playstation`, `pc`, and `29 jumps` have been added.
-- **82 entries enabled by default.** These seven begin unticked: `Iowcatalyst`, `Worstplayeral`, `ToastedPotato73`, `IPwandz`, `Franki`, `Fury of Jehu`, and `elivatte`.
-- Open **Word list** to search and tick/untick entries. Unticked entries are excluded from random answers in both games. Changes are saved in the browser on that device.
-- Player-name rule: player names are listed without their team tags.
-- Orange theme and the footer credit **“Credit to The Spoy”** are retained.
-
-The removed `do` entry cannot be selected as a mystery answer. Wordle still accepts short text as a guess, because guesses may be shorter than the answer.
+A self-contained browser game. Open `index.html` locally, or publish it with GitHub Pages.
 
 ## Publish with GitHub Pages
 
-1. Create or open your GitHub repository.
-2. Upload `index.html` to the repository root (replace the old file).
-3. Open **Settings → Pages**.
-4. Under **Build and deployment**, choose **Deploy from a branch**.
-5. Select your main branch and the `/(root)` folder, then save.
-6. Open the Pages URL GitHub displays after deployment.
+1. Upload `index.html` to the root of your GitHub repository.
+2. Open the repository's **Settings → Pages**.
+3. Under **Build and deployment**, select **Deploy from a branch**.
+4. Select your main branch and the `/ (root)` folder, then save.
+5. Open the Pages URL shown by GitHub when publishing completes.
 
-No build step or external libraries are required; the game runs from `index.html`.
+## Latest fix
+
+Hangman now treats digits `0` through `9` as playable characters, in addition to letters A through Z. This means number differences matter: guessing `Insta 360` will not solve `Insta 380`; the player must guess the `8`. Wordle's win check also explicitly compares the complete normalized alphanumeric answer so digits cannot be treated as interchangeable.
+
+Spaces and punctuation remain visible automatically. Case is not significant.
+
+## Word list preferences
+
+The Word list dialog controls the shared pool used by Wordle and Hangman. Each player's inclusion/exclusion choices are saved in that browser using local storage.

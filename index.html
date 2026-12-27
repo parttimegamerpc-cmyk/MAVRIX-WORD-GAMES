@@ -261,13 +261,13 @@
         </div>
       </div>
       <section class="panel">
-        <div class="game-meta"><span class="pill">Six misses available</span><span class="pill">Spaces shown</span><span class="pill">Random round</span></div>
+        <div class="game-meta"><span class="pill">Six misses available</span><span class="pill">Letters and numbers count</span><span class="pill">Random round</span></div>
         <div class="lives-row"><span>Lives</span><span class="lives" id="hangmanLives" aria-label="Six lives remaining">♥ ♥ ♥ ♥ ♥ ♥</span><span id="hangmanMissCount">0 / 6 misses</span></div>
         <div class="hangman-word" id="hangmanWord" aria-label="Hidden word or phrase"></div>
         <div class="game-separator"></div>
-        <div class="alphabet" id="hangmanAlphabet" aria-label="Choose a letter"></div>
+        <div class="alphabet" id="hangmanAlphabet" aria-label="Choose a letter or number"></div>
         <div class="guessed-summary" id="hangmanGuessed"><strong>Correct:</strong> — &nbsp; <strong>Missed:</strong> —</div>
-        <p class="status" id="hangmanStatus" role="status" aria-live="polite">Choose a letter to begin.</p>
+        <p class="status" id="hangmanStatus" role="status" aria-live="polite">Choose a letter or number to begin.</p>
         <div class="end-box hidden" id="hangmanEnd">
           <h3 id="hangmanEndTitle">Round complete</h3>
           <p class="answer-line" id="hangmanAnswer"></p>
@@ -304,7 +304,7 @@
 
   <script>
     // This is the one shared word bank used by BOTH games. Keep each comma-separated entry as supplied.
-    const WORD_BANK = `ASR,SVR,NSR,PLR,TEX,the spoy,mavrix,matt jones,jono jones,part time gamer,Iowcatalyst,Quindos,SHREDS,oak,cannachem,mavrix cup,Fury of Jehu,Crypticz,the spoy73,daniek,acletusburgerooo,Dockerz,Absolutesendature,Clapinz,elivatte,ʟ3ᴏɴɪx,Franki,FEVER,zevve,Worstplayeral,VegeCHEESEbread,maumaumai,apex,Davidisnthere,IPwandz,Wishing,ToastedPotato73,TheDonBro,the don bro,pre hop,speed tuck,race,slope stye,cheese,red bull,b8luerry,blueberry,jolly good,8pack,cold start,big timber,hips don't lie,darkfest,pineapple hitts b-side,triple 9,triple9,don't hang up,dpn't hang up!,pineapple hits,insta360,insta 380 line,bon voyage,enduro,helfare hot rod,helfare,waterfall's edge,the deep end,slim jim,helfarm,close encounter,crash site,lady of the lake,poop shoot,skinny pete,canopy cruiser,river gap,croc drop and roll,crate escape,dragon's back,creek side,crazy train,ridget jones,forest jam,marin,shimano,xbox,playstation,pc,29 jumps`.split(",").map(word => word.trim()).filter(Boolean);
+    const WORD_BANK = `ASR,SVR,NSR,PLR,TEX,the spoy,mavrix,matt jones,jono jones,part time gamer,Iowcatalyst,Quindos,SHREDS,oak,cannachem,mavrix cup,Fury of Jehu,Crypticz,the spoy73,daniek,acletusburgerooo,Dockerz,Absolutesendature,Clapinz,elivatte,ʟ3ᴏɴɪx,Franki,FEVER,zevve,Worstplayeral,VegeCHEESEbread,maumaumai,apex,Davidisnthere,IPwandz,Wishing,ToastedPotato73,TheDonBro,the don bro,pre hop,speed tuck,race,slope stye,cheese,red bull,b8luerry,blueberry,jolly good,8pack,cold start,big timber,hips don't lie,darkfest,pineapple hitts b-side,triple 9,triple9,don't hang up,dpn't hang up!,pineapple hits,insta360,insta 360 line,bon voyage,enduro,helfare hot rod,helfare,waterfall's edge,the deep end,slim jim,helfarm,close encounter,crash site,lady of the lake,poop shoot,skinny pete,canopy cruiser,river gap,croc drop and roll,crate escape,dragon's back,creek side,crazy train,ridget jones,forest jam,marin,shimano,xbox,playstation,pc,29 jumps`.split(",").map(word => word.trim()).filter(Boolean);
 
     // These entries start excluded but remain available to re-enable from the word list.
     const DEFAULT_DISABLED_WORDS = ["Iowcatalyst", "Worstplayeral", "ToastedPotato73", "IPwandz", "Franki", "Fury of Jehu", "elivatte"];
@@ -355,9 +355,11 @@
       return output;
     }
     function normalizedChar(value) { return normalizedChars(value)[0] || ""; }
-    function isPlayableLetter(char) {
+    // Hangman must require digits as well as letters; otherwise 360 and 380
+    // become indistinguishable because numbers are revealed as punctuation.
+    function isPlayableCharacter(char) {
       const mapped = SMALL_CAPS[char.toLowerCase()] || char.toLowerCase();
-      return Array.from(mapped.normalize("NFKD")).some(piece => ALPHA_RE.test(piece));
+      return Array.from(mapped.normalize("NFKD")).some(piece => LETTER_RE.test(piece));
     }
     function escapeHtml(value) {
       return String(value).replace(/[&<>"']/g, char => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[char]));
@@ -493,7 +495,9 @@
         return;
       }
       const feedback = compareGuess(text, wordleState.answer);
-      const won = feedback.guessLength === feedback.answerLength && feedback.marks.length > 0 && feedback.marks.every(mark => mark === "green");
+      // Win only when the complete normalized alphanumeric answer matches.
+      // This explicitly keeps digits significant (for example, 360 !== 380).
+      const won = normalizedChars(text).join("") === normalizedChars(wordleState.answer).join("");
       wordleState.guesses.push({ text, marks: feedback.marks, shorter: feedback.shorter });
       $("wordleInput").value = "";
       if (won) {
@@ -545,23 +549,23 @@
     }
 
     // HANGMAN — six misses, with the answer spaces and non-letter characters visible from the start.
-    const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ".split("");
+    const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789".split("");
     function startHangman() {
       hangmanState = { answer: pickRandomWord(), guessed: new Set(), misses: 0, ended: false, won: false, revealed: false };
-      $("hangmanStatus").textContent = "Choose a letter to begin.";
+      $("hangmanStatus").textContent = "Choose a letter or number to begin.";
       $("hangmanEnd").classList.add("hidden");
       $("hangmanQuitRow").classList.remove("hidden");
       showView("hangman");
       renderHangman();
     }
     function answerIsSolved() {
-      return Array.from(hangmanState.answer).every(char => !isPlayableLetter(char) || hangmanState.guessed.has(normalizedChar(char)));
+      return Array.from(hangmanState.answer).every(char => !isPlayableCharacter(char) || hangmanState.guessed.has(normalizedChar(char)));
     }
     function renderHangman() {
       if (!hangmanState) return;
       const answerMarkup = Array.from(hangmanState.answer).map(char => {
         if (/\s/.test(char)) return `<span class="hang-space" aria-hidden="true"></span>`;
-        if (!isPlayableLetter(char)) return `<span class="hang-punctuation">${escapeHtml(char)}</span>`;
+        if (!isPlayableCharacter(char)) return `<span class="hang-punctuation">${escapeHtml(char)}</span>`;
         const shown = hangmanState.ended || hangmanState.guessed.has(normalizedChar(char));
         return `<span class="hang-slot ${shown ? "" : "blank"}">${shown ? escapeHtml(char) : "&nbsp;"}</span>`;
       }).join("");
