@@ -149,6 +149,21 @@
     .word-item span { min-width: 0; overflow-wrap: anywhere; }
     .word-list-note { margin: 10px 0 0; color: var(--muted); font-size: 12px; line-height: 1.55; }
     .empty-list { color: var(--muted); font-size: 13px; }
+    .pool-settings { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 18px; color: var(--muted); font-size: 12px; }
+    .pool-settings label { color: var(--text); font-weight: 800; }
+    .pool-select, .filter-select {
+      min-height: 39px; border: 1px solid var(--line); border-radius: 10px; padding: 0 34px 0 11px;
+      color: var(--text); background: #111713; font: inherit; font-weight: 700;
+    }
+    .pool-summary { color: var(--muted); }
+    .word-list-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 13px; }
+    .word-list-controls .pool-select, .word-list-controls .filter-select { flex: 1 1 180px; }
+    .share-output {
+      display: block; width: 100%; min-height: 132px; margin-top: 14px; resize: vertical;
+      border: 1px solid var(--line); border-radius: 12px; padding: 12px;
+      color: var(--text); background: #0b100d; font: 13px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      user-select: text;
+    }
     .toast { position: fixed; z-index: 20; left: 50%; bottom: 22px; transform: translateX(-50%); padding: 11px 16px; border: 1px solid #526547; border-radius: 999px; color: var(--text); background: #1d2a20; box-shadow: 0 8px 30px rgba(0,0,0,.35); font-size: 13px; font-weight: 800; }
     @media (max-width: 650px) {
       .shell { width: min(100% - 24px, 520px); padding-top: 14px; }
@@ -198,11 +213,19 @@
         <article class="game-card">
           <div class="game-icon" aria-hidden="true">✳</div>
           <h2>Hangman</h2>
-          <p>Reveal the hidden word or phrase one letter at a time. You have six misses to solve it.</p>
+          <p>Reveal the hidden word or phrase one letter at a time. Your available misses increase with the answer length.</p>
           <button class="btn btn-primary" id="startHangman" type="button">Play Hangman <span aria-hidden="true">→</span></button>
         </article>
       </section>
       <div class="home-note"><span class="dot"></span> Random answer every round <span class="dot"></span> Same word bank for both games <span class="dot"></span> Case-insensitive</div>
+      <div class="pool-settings">
+        <label for="wordDifficultyHome">Word pool difficulty</label>
+        <select class="pool-select" id="wordDifficultyHome">
+          <option value="easy">Easy — default excluded words stay off</option>
+          <option value="hard">Hard — include default excluded words</option>
+        </select>
+        <span class="pool-summary" id="homePoolSummary"></span>
+      </div>
       <p class="helper" style="margin-top:12px">Player-name rule: players’ names are listed without their team tags.</p>
     </main>
 
@@ -242,9 +265,12 @@
           <p class="answer-line" id="wordleAnswer"></p>
           <p id="wordleEndCopy"></p>
           <div class="choice-actions">
-            <button class="btn btn-primary btn-small" id="shareWordle" type="button">↗ Share result</button>
+            <button class="btn btn-primary btn-small" id="shareWordle" type="button">Copy share text</button>
+            <button class="btn btn-small" id="downloadWordleImage" type="button">Download result image</button>
             <button class="btn btn-small" id="againWordle" type="button">New random round</button>
           </div>
+          <textarea class="share-output hidden" id="wordleShareOutput" readonly rows="6" aria-label="Wordle share text"></textarea>
+          <p class="helper hidden" id="wordleShareHint">The share text is shown above. It was copied automatically when your browser allowed it; you can also select the text and copy it manually.</p>
         </div>
         <div class="choice-actions" style="margin-top:14px" id="wordleQuitRow">
           <button class="btn btn-quiet btn-small" id="quitWordle" type="button">Reveal answer / quit</button>
@@ -261,8 +287,8 @@
         </div>
       </div>
       <section class="panel">
-        <div class="game-meta"><span class="pill">Six misses available</span><span class="pill">Letters and numbers count</span><span class="pill">Random round</span></div>
-        <div class="lives-row"><span>Lives</span><span class="lives" id="hangmanLives" aria-label="Six lives remaining">♥ ♥ ♥ ♥ ♥ ♥</span><span id="hangmanMissCount">0 / 6 misses</span></div>
+        <div class="game-meta"><span class="pill" id="hangmanLivesInfo">Misses scale with answer length</span><span class="pill">Letters and numbers count</span><span class="pill">Random round</span></div>
+        <div class="lives-row"><span>Lives</span><span class="lives" id="hangmanLives" aria-label="Lives remaining">♥ ♥ ♥ ♥ ♥ ♥</span><span id="hangmanMissCount">0 misses used</span></div>
         <div class="hangman-word" id="hangmanWord" aria-label="Hidden word or phrase"></div>
         <div class="game-separator"></div>
         <div class="alphabet" id="hangmanAlphabet" aria-label="Choose a letter or number"></div>
@@ -294,8 +320,19 @@
       <div class="dialog-head"><div><div class="eyebrow">Shared collection</div><h2 id="wordBankTitle">MAVRIX word list</h2></div><button class="btn btn-small" id="closeWordBank" type="button" aria-label="Close word list">✕</button></div>
       <div class="dialog-body">
         <p class="word-count" id="wordBankCount"></p>
-        <p class="word-list-note">Tick a word to include it in random Wordle and Hangman rounds. Untick it to keep it out. Your choices are saved on this device. Player names are listed without team tags.</p>
-        <input class="search-input" id="wordSearch" type="search" placeholder="Search the word list…" aria-label="Search words">
+        <p class="word-list-note">Tick a word to include it in random Wordle and Hangman rounds. Untick it to keep it out. Your choices are saved on this device. Easy excludes the default-off entries; Hard includes them unless you manually untick them. Player names are listed without team tags.</p>
+        <div class="word-list-controls">
+          <select class="pool-select" id="wordDifficultyList" aria-label="Word pool difficulty">
+            <option value="easy">Easy — default excluded words stay off</option>
+            <option value="hard">Hard — include default excluded words</option>
+          </select>
+          <select class="filter-select" id="wordListFilter" aria-label="Show checked or unchecked words">
+            <option value="all">Show all words</option>
+            <option value="checked">Checked words only</option>
+            <option value="unchecked">Unchecked words only</option>
+          </select>
+        </div>
+        <input class="search-input" id="wordSearch" type="search" placeholder="Search the word list…" aria-label="Search words" style="margin-top:10px">
         <div class="word-list" id="wordList"></div>
       </div>
     </section>
@@ -304,35 +341,85 @@
 
   <script>
     // This is the one shared word bank used by BOTH games. Keep each comma-separated entry as supplied.
-    const WORD_BANK = `ASR,SVR,NSR,PLR,TEX,the spoy,mavrix,matt jones,jono jones,part time gamer,Iowcatalyst,Quindos,SHREDS,oak,cannachem,mavrix cup,Fury of Jehu,Crypticz,the spoy73,daniek,acletusburgerooo,Dockerz,Absolutesendature,Clapinz,elivatte,ʟ3ᴏɴɪx,Franki,FEVER,zevve,Worstplayeral,VegeCHEESEbread,maumaumai,apex,Davidisnthere,IPwandz,Wishing,ToastedPotato73,TheDonBro,the don bro,pre hop,speed tuck,race,slope stye,cheese,red bull,b8luerry,blueberry,jolly good,8pack,cold start,big timber,hips don't lie,darkfest,pineapple hitts b-side,triple 9,triple9,don't hang up,dpn't hang up!,pineapple hits,insta360,insta 360 line,bon voyage,enduro,helfare hot rod,helfare,waterfall's edge,the deep end,slim jim,helfarm,close encounter,crash site,lady of the lake,poop shoot,skinny pete,canopy cruiser,river gap,croc drop and roll,crate escape,dragon's back,creek side,crazy train,ridget jones,forest jam,marin,shimano,xbox,playstation,pc,29 jumps`.split(",").map(word => word.trim()).filter(Boolean);
+    const WORD_BANK = `ASR,SVR,NSR,PLR,TEX,the spoy,mavrix,matt jones,jono jones,part time gamer,Iowcatalyst,Quindos,SHREDS,oak,cannachem,mavrix cup,Fury of Jehu,Crypticz,the spoy73,daniek,acletusburgerooo,Dockerz,Absolutesendature,Clapinz,elivatte,ʟ3ᴏɴɪx,Franki,FEVER,zevve,Worstplayeral,VegeCHEESEbread,maumaumai,apex,Davidisnthere,IPwandz,Wishing,ToastedPotato73,TheDonBro,the don bro,pre hop,speed tuck,race,slope stye,cheese,red bull,b8luerry,blueberry,jolly good,8pack,cold start,big timber,hips don't lie,darkfest,pineapple hitts b-side,triple 9,triple9,don't hang up,dpn't hang up!,pineapple hits,insta360,insta 360 line,bon voyage,enduro,helfare hot rod,helfare,waterfall's edge,the deep end,slim jim,helfarm,close encounter,crash site,lady of the lake,poop shoot,skinny pete,canopy cruiser,river gap,croc drop and roll,crate escape,dragon's back,creek side,crazy train,ridget jones,forest jam,marin,shimano,xbox,playstation,pc,29 jumps,I N85 I,bbl,bbbl,third kind games,thespoy73,thespoy`.split(",").map(word => word.trim()).filter(Boolean);
 
-    // These entries start excluded but remain available to re-enable from the word list.
-    const DEFAULT_DISABLED_WORDS = ["Iowcatalyst", "Worstplayeral", "ToastedPotato73", "IPwandz", "Franki", "Fury of Jehu", "elivatte"];
-    const WORD_PREFERENCES_KEY = "mavrixWordPreferencesV1";
+    // Easy starts with these words excluded. Hard includes them unless a player manually unticks them.
+    // The original default exclusions (Franki and Fury of Jehu) are retained as well.
+    const DEFAULT_DISABLED_WORDS = [
+      "Iowcatalyst", "SHREDS", "oak", "cannachem", "Davidisnthere", "elivatte",
+      "IPwandz", "ToastedPotato73", "VegeCHEESEbread", "Wishing", "Worstplayeral",
+      "Franki", "Fury of Jehu"
+    ];
+    const DEFAULT_DISABLED_KEYS = new Set(DEFAULT_DISABLED_WORDS.map(word => String(word).normalize("NFKC").toLocaleLowerCase()));
+    const WORD_PREFERENCES_KEY = "mavrixWordPreferencesV2";
+    const LEGACY_WORD_PREFERENCES_KEY = "mavrixWordPreferencesV1";
+    const WORD_DIFFICULTY_KEY = "mavrixWordDifficultyV1";
     const wordKey = word => String(word).normalize("NFKC").toLocaleLowerCase();
-    function loadDisabledWords() {
+    const VALID_WORD_KEYS = new Set(WORD_BANK.map(wordKey));
+
+    function loadWordPreferences() {
       try {
         const saved = localStorage.getItem(WORD_PREFERENCES_KEY);
-        const values = saved === null ? DEFAULT_DISABLED_WORDS : JSON.parse(saved);
-        const validKeys = new Set(WORD_BANK.map(wordKey));
-        const disabled = new Set((Array.isArray(values) ? values : DEFAULT_DISABLED_WORDS)
-          .filter(value => typeof value === "string")
-          .map(wordKey)
-          .filter(key => validKeys.has(key)));
-        // Always leave at least one playable entry enabled, even if storage is edited manually.
-        if (disabled.size >= WORD_BANK.length) disabled.delete(wordKey(WORD_BANK[0]));
-        return disabled;
+        if (saved !== null) {
+          const parsed = JSON.parse(saved);
+          const disabledValues = Array.isArray(parsed) ? parsed : parsed?.disabled;
+          const enabledValues = Array.isArray(parsed) ? [] : parsed?.enabled;
+          return {
+            disabled: new Set((Array.isArray(disabledValues) ? disabledValues : []).filter(value => typeof value === "string").map(wordKey).filter(key => VALID_WORD_KEYS.has(key))),
+            enabled: new Set((Array.isArray(enabledValues) ? enabledValues : []).filter(value => typeof value === "string").map(wordKey).filter(key => VALID_WORD_KEYS.has(key)))
+          };
+        }
+        // Migrate prior custom settings but let the new Easy/Hard setting control default-off words.
+        const legacy = localStorage.getItem(LEGACY_WORD_PREFERENCES_KEY);
+        const legacyValues = legacy === null ? [] : JSON.parse(legacy);
+        return {
+          disabled: new Set((Array.isArray(legacyValues) ? legacyValues : []).filter(value => typeof value === "string").map(wordKey).filter(key => VALID_WORD_KEYS.has(key) && !DEFAULT_DISABLED_KEYS.has(key))),
+          enabled: new Set()
+        };
       } catch {
-        return new Set(DEFAULT_DISABLED_WORDS.map(wordKey));
+        return { disabled: new Set(), enabled: new Set() };
       }
     }
-    const disabledWords = loadDisabledWords();
-    function saveDisabledWords() {
-      try { localStorage.setItem(WORD_PREFERENCES_KEY, JSON.stringify([...disabledWords])); }
-      catch { showToast("Could not save word-list settings on this device."); }
+    const loadedWordPreferences = loadWordPreferences();
+    const disabledWords = loadedWordPreferences.disabled;
+    const enabledOverrides = loadedWordPreferences.enabled;
+    function loadWordDifficulty() {
+      try { return localStorage.getItem(WORD_DIFFICULTY_KEY) === "hard" ? "hard" : "easy"; }
+      catch { return "easy"; }
+    }
+    let selectedDifficulty = loadWordDifficulty();
+    function saveWordPreferences() {
+      try {
+        localStorage.setItem(WORD_PREFERENCES_KEY, JSON.stringify({ disabled: [...disabledWords], enabled: [...enabledOverrides] }));
+      } catch { showToast("Could not save word-list settings on this device."); }
+    }
+    function isWordEnabled(word) {
+      const key = wordKey(word);
+      if (disabledWords.has(key)) return false;
+      if (selectedDifficulty === "easy" && DEFAULT_DISABLED_KEYS.has(key) && !enabledOverrides.has(key)) return false;
+      return true;
     }
     function getEnabledWords() {
-      return WORD_BANK.filter(word => !disabledWords.has(wordKey(word)));
+      return WORD_BANK.filter(isWordEnabled);
+    }
+    function setWordDifficulty(value) {
+      selectedDifficulty = value === "hard" ? "hard" : "easy";
+      try { localStorage.setItem(WORD_DIFFICULTY_KEY, selectedDifficulty); } catch { /* Local storage may be disabled. */ }
+      $("wordDifficultyHome").value = selectedDifficulty;
+      $("wordDifficultyList").value = selectedDifficulty;
+      updatePoolSummary();
+      renderWordList($("wordSearch").value);
+      showToast(selectedDifficulty === "hard" ? "Hard word pool selected." : "Easy word pool selected.");
+    }
+    function syncDifficultyControls() {
+      $("wordDifficultyHome").value = selectedDifficulty;
+      $("wordDifficultyList").value = selectedDifficulty;
+      updatePoolSummary();
+    }
+    function updatePoolSummary() {
+      const count = getEnabledWords().length;
+      const text = `${count} of ${WORD_BANK.length} words in the ${selectedDifficulty} pool`;
+      $("homePoolSummary").textContent = text;
     }
 
     const SMALL_CAPS = { "ʟ": "l", "ᴏ": "o", "ɴ": "n", "ɪ": "i" };
@@ -366,6 +453,10 @@
     }
     function pickRandomWord() {
       const enabledWords = getEnabledWords();
+      if (!enabledWords.length) {
+        showToast("No words are checked for this difficulty. Check at least one word in the word list.");
+        return null;
+      }
       let choices = enabledWords;
       if (enabledWords.length > 1 && lastAnswer) {
         const alternatives = enabledWords.filter(word => word !== lastAnswer);
@@ -413,6 +504,29 @@
         showToast("Sharing is not available in this browser.");
       }
     }
+    async function copyWordleShareText(text) {
+      const output = $("wordleShareOutput");
+      output.value = text;
+      output.classList.remove("hidden");
+      $("wordleShareHint").classList.remove("hidden");
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          output.focus();
+          output.select();
+          const copied = document.execCommand("copy");
+          if (!copied) throw new Error("Clipboard copy unavailable");
+        }
+        output.focus();
+        output.select();
+        showToast("Wordle text copied — it is also shown below.");
+      } catch (error) {
+        output.focus();
+        output.select();
+        showToast("Share text shown below. Select it and copy it manually.");
+      }
+    }
 
     // WORDLE
     function compareGuess(guess, answer) {
@@ -439,7 +553,12 @@
       return { marks, guessLength: g.length, answerLength: a.length, shorter: g.length < a.length };
     }
     function startWordle() {
-      wordleState = { answer: pickRandomWord(), guesses: [], ended: false, won: false, revealed: false, awaitingChoice: false, extraMode: false };
+      const answer = pickRandomWord();
+      if (!answer) return;
+      wordleState = { answer, guesses: [], ended: false, won: false, revealed: false, awaitingChoice: false, extraMode: false };
+      $("wordleShareOutput").value = "";
+      $("wordleShareOutput").classList.add("hidden");
+      $("wordleShareHint").classList.add("hidden");
       $("wordleInput").value = "";
       $("wordleStatus").textContent = "Enter a guess to begin.";
       $("wordleChoice").classList.add("hidden");
@@ -548,10 +667,125 @@
       return `MAVRIX Wordle\n${result}\n${grid}`;
     }
 
-    // HANGMAN — six misses, with the answer spaces and non-letter characters visible from the start.
+    function drawRoundedRect(ctx, x, y, width, height, radius, fill) {
+      const r = Math.min(radius, width / 2, height / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + width, y, x + width, y + height, r);
+      ctx.arcTo(x + width, y + height, x, y + height, r);
+      ctx.arcTo(x, y + height, x, y, r);
+      ctx.arcTo(x, y, x + width, y, r);
+      ctx.closePath();
+      ctx.fillStyle = fill;
+      ctx.fill();
+    }
+    function drawFittedText(ctx, text, x, y, maxWidth, startingSize, weight = 800) {
+      let size = startingSize;
+      ctx.font = `${weight} ${size}px Inter, Arial, sans-serif`;
+      while (ctx.measureText(text).width > maxWidth && size > 20) {
+        size -= 2;
+        ctx.font = `${weight} ${size}px Inter, Arial, sans-serif`;
+      }
+      ctx.fillText(text, x, y);
+    }
+    function downloadWordleImage() {
+      if (!wordleState || !wordleState.ended) return;
+      const canvas = document.createElement("canvas");
+      const width = 1200;
+      const rowHeight = 76;
+      const height = 710 + wordleState.guesses.length * rowHeight;
+      canvas.width = width;
+      canvas.height = height;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        showToast("This browser could not create the result image.");
+        return;
+      }
+
+      const background = ctx.createLinearGradient(0, 0, width, height);
+      background.addColorStop(0, "#b45309");
+      background.addColorStop(1, "#3b2416");
+      ctx.fillStyle = background;
+      ctx.fillRect(0, 0, width, height);
+      drawRoundedRect(ctx, 55, 55, width - 110, height - 110, 34, "#151c18");
+
+      ctx.textBaseline = "alphabetic";
+      ctx.fillStyle = "#ffbd69";
+      ctx.font = "900 28px Inter, Arial, sans-serif";
+      ctx.fillText("MAVRIX WORD GAMES", 105, 130);
+      ctx.fillStyle = "#f3f7f3";
+      ctx.font = "900 68px Inter, Arial, sans-serif";
+      ctx.fillText("WORDLE RESULT", 105, 215);
+
+      ctx.fillStyle = wordleState.won ? "#b8e6a5" : "#ffbd69";
+      ctx.font = "800 34px Inter, Arial, sans-serif";
+      const attemptCount = wordleState.guesses.length;
+      const outcome = wordleState.won
+        ? `Solved in ${attemptCount} ${attemptCount === 1 ? "attempt" : "attempts"}`
+        : `Not solved · ${attemptCount} ${attemptCount === 1 ? "attempt" : "attempts"}`;
+      ctx.fillText(outcome, 105, 285);
+
+      ctx.fillStyle = "#a8b5ac";
+      ctx.font = "800 21px Inter, Arial, sans-serif";
+      ctx.fillText("THE ANSWER", 105, 365);
+      ctx.fillStyle = "#ffffff";
+      drawFittedText(ctx, wordleState.answer, 105, 430, width - 210, 54, 900);
+
+      ctx.fillStyle = "#a8b5ac";
+      ctx.font = "800 21px Inter, Arial, sans-serif";
+      ctx.fillText("ATTEMPT FEEDBACK", 105, 505);
+      const marksColors = { green: "#538d4e", yellow: "#c5a54a", grey: "#59645d", red: "#b75050" };
+      const maxMarks = Math.max(1, ...wordleState.guesses.map(item => item.marks.length));
+      const tileGap = 7;
+      const tileSize = Math.max(4, Math.min(42, (width - 300 - tileGap * (maxMarks - 1)) / maxMarks));
+      const rowWidth = maxMarks * tileSize + Math.max(0, maxMarks - 1) * tileGap;
+      wordleState.guesses.forEach((guess, index) => {
+        const y = 555 + index * rowHeight;
+        ctx.fillStyle = "#a8b5ac";
+        ctx.font = "800 16px Inter, Arial, sans-serif";
+        ctx.fillText(String(index + 1).padStart(2, "0"), 105, y + Math.min(tileSize, 32));
+        const xStart = 165;
+        guess.marks.forEach((mark, tileIndex) => {
+          const tileX = xStart + tileIndex * (tileSize + tileGap);
+          drawRoundedRect(ctx, tileX, y, tileSize, tileSize, Math.min(7, tileSize / 5), marksColors[mark] || marksColors.grey);
+        });
+        if (guess.shorter) {
+          ctx.fillStyle = "#ffbd69";
+          ctx.font = "900 26px Inter, Arial, sans-serif";
+          const arrowX = xStart + guess.marks.length * (tileSize + tileGap) + 10;
+          ctx.fillText("→", Math.min(width - 70, arrowX), y + Math.min(tileSize, 30));
+        }
+      });
+      ctx.fillStyle = "#718078";
+      ctx.font = "600 18px Inter, Arial, sans-serif";
+      ctx.fillText("Shared MAVRIX word bank", 105, height - 105);
+
+      canvas.toBlob(blob => {
+        if (!blob) {
+          showToast("This browser could not export the result image.");
+          return;
+        }
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = "mavrix-wordle-result.png";
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        showToast("Wordle result image downloaded.");
+      }, "image/png");
+    }
+
+    // HANGMAN — at least six misses, with one available miss per answer character for longer entries.
     const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789".split("");
+    function hangmanLifeLimit(answer) {
+      return Math.max(6, normalizedChars(answer).length);
+    }
     function startHangman() {
-      hangmanState = { answer: pickRandomWord(), guessed: new Set(), misses: 0, ended: false, won: false, revealed: false };
+      const answer = pickRandomWord();
+      if (!answer) return;
+      hangmanState = { answer, maxMisses: hangmanLifeLimit(answer), guessed: new Set(), misses: 0, ended: false, won: false, revealed: false };
       $("hangmanStatus").textContent = "Choose a letter or number to begin.";
       $("hangmanEnd").classList.add("hidden");
       $("hangmanQuitRow").classList.remove("hidden");
@@ -570,10 +804,12 @@
         return `<span class="hang-slot ${shown ? "" : "blank"}">${shown ? escapeHtml(char) : "&nbsp;"}</span>`;
       }).join("");
       $("hangmanWord").innerHTML = answerMarkup;
-      const lives = Array.from({ length: 6 }, (_, index) => index < 6 - hangmanState.misses ? "♥" : "♡").join(" ");
+      const livesRemaining = hangmanState.maxMisses - hangmanState.misses;
+      const lives = livesRemaining > 10 ? `♥ × ${livesRemaining}` : Array.from({ length: hangmanState.maxMisses }, (_, index) => index < livesRemaining ? "♥" : "♡").join(" ");
       $("hangmanLives").textContent = lives;
-      $("hangmanMissCount").textContent = `${hangmanState.misses} / 6 misses`;
-      $("hangmanLives").setAttribute("aria-label", `${6 - hangmanState.misses} lives remaining`);
+      $("hangmanMissCount").textContent = `${hangmanState.misses} / ${hangmanState.maxMisses} misses`;
+      $("hangmanLives").setAttribute("aria-label", `${livesRemaining} of ${hangmanState.maxMisses} lives remaining`);
+      $("hangmanLivesInfo").textContent = `${hangmanState.maxMisses} misses available for this answer`;
       $("hangmanAlphabet").innerHTML = ALPHABET.map(letter => {
         const used = hangmanState.guessed.has(letter.toLowerCase());
         const correct = normalizedChars(hangmanState.answer).includes(letter.toLowerCase());
@@ -597,7 +833,7 @@
         hangmanState.won = true;
         $("hangmanStatus").textContent = "You solved it!";
         finishHangman();
-      } else if (hangmanState.misses >= 6) {
+      } else if (hangmanState.misses >= hangmanState.maxMisses) {
         hangmanState.ended = true;
         hangmanState.won = false;
         $("hangmanStatus").textContent = "No lives left — the answer is revealed below.";
@@ -614,7 +850,7 @@
       $("hangmanAnswer").textContent = `Answer: ${hangmanState.answer}`;
       $("hangmanEndCopy").textContent = hangmanState.won
         ? `You solved the phrase with ${hangmanState.misses} ${hangmanState.misses === 1 ? "miss" : "misses"}.`
-        : (hangmanState.revealed ? "You revealed the answer. Have another go with a new random word." : "You used all six misses. Try another random round!");
+        : (hangmanState.revealed ? "You revealed the answer. Have another go with a new random word." : `You used all ${hangmanState.maxMisses} misses. Try another random round!`);
     }
     function revealHangman() {
       if (!hangmanState || hangmanState.ended) return;
@@ -626,26 +862,28 @@
       renderHangman();
     }
     function hangmanShareText() {
-      const hearts = Array.from({ length: 6 }, (_, index) => index < 6 - hangmanState.misses ? "💚" : "🖤").join("");
+      const hearts = `${hangmanState.maxMisses - hangmanState.misses}/${hangmanState.maxMisses} lives`;
       const correct = [...hangmanState.guessed].filter(letter => normalizedChars(hangmanState.answer).includes(letter)).sort().join(" ") || "—";
       const missed = [...hangmanState.guessed].filter(letter => !normalizedChars(hangmanState.answer).includes(letter)).sort().join(" ") || "—";
-      return `MAVRIX Hangman\n${hangmanState.won ? "✅ Solved" : "❌ Not solved"} · ${hangmanState.misses}/6 misses\n${hearts}\nCorrect: ${correct}\nMissed: ${missed}`;
+      return `MAVRIX Hangman\n${hangmanState.won ? "✅ Solved" : "❌ Not solved"} · ${hangmanState.misses}/${hangmanState.maxMisses} misses\n${hearts}\nCorrect: ${correct}\nMissed: ${missed}`;
     }
 
     // WORD BANK DIALOG — every toggle controls the shared random pool for both games.
     function renderWordList(query = "") {
       const normalizedQuery = query.trim().toLocaleLowerCase();
+      const filter = $("wordListFilter").value;
       const words = WORD_BANK
-        .map((word, index) => ({ word, index }))
+        .map((word, index) => ({ word, index, checked: isWordEnabled(word) }))
         .filter(item => item.word.toLocaleLowerCase().includes(normalizedQuery))
+        .filter(item => filter === "all" || (filter === "checked" ? item.checked : !item.checked))
         .sort((a, b) => a.word.localeCompare(b.word, undefined, { sensitivity: "base" }));
       const enabledCount = getEnabledWords().length;
-      $("wordBankCount").textContent = `${enabledCount} of ${WORD_BANK.length} entries included in random games · ${words.length} shown`;
+      const uncheckedCount = WORD_BANK.length - enabledCount;
+      $("wordBankCount").textContent = `${enabledCount} checked · ${uncheckedCount} unchecked · ${words.length} shown`;
       $("wordList").innerHTML = words.length
-        ? words.map(({ word, index }) => {
-            const checked = !disabledWords.has(wordKey(word));
-            return `<label class="word-item ${checked ? "included" : "excluded"}"><input class="word-toggle" type="checkbox" data-word-index="${index}" ${checked ? "checked" : ""} aria-label="Include ${escapeHtml(word)} in random games"><span>${escapeHtml(word)}</span></label>`;
-          }).join("")
+        ? words.map(({ word, index, checked }) =>
+            `<label class="word-item ${checked ? "included" : "excluded"}"><input class="word-toggle" type="checkbox" data-word-index="${index}" ${checked ? "checked" : ""} aria-label="Include ${escapeHtml(word)} in random games"><span>${escapeHtml(word)}</span></label>`
+          ).join("")
         : `<p class="empty-list">No matching words found.</p>`;
     }
     function openWordBank() {
@@ -665,6 +903,9 @@
     $("closeWordBank").addEventListener("click", closeWordBank);
     $("wordBankOverlay").addEventListener("click", event => { if (event.target === $("wordBankOverlay")) closeWordBank(); });
     $("wordSearch").addEventListener("input", event => renderWordList(event.target.value));
+    $("wordListFilter").addEventListener("change", () => renderWordList($("wordSearch").value));
+    $("wordDifficultyHome").addEventListener("change", event => setWordDifficulty(event.target.value));
+    $("wordDifficultyList").addEventListener("change", event => setWordDifficulty(event.target.value));
     $("wordList").addEventListener("change", event => {
       const checkbox = event.target.closest("[data-word-index]");
       if (!checkbox) return;
@@ -673,6 +914,7 @@
       const key = wordKey(word);
       if (checkbox.checked) {
         disabledWords.delete(key);
+        if (DEFAULT_DISABLED_KEYS.has(key)) enabledOverrides.add(key);
       } else {
         if (getEnabledWords().length <= 1) {
           checkbox.checked = true;
@@ -680,10 +922,12 @@
           return;
         }
         disabledWords.add(key);
+        enabledOverrides.delete(key);
       }
-      saveDisabledWords();
+      saveWordPreferences();
       const currentSearch = $("wordSearch").value;
       renderWordList(currentSearch);
+      updatePoolSummary();
       showToast(checkbox.checked ? `Included: ${word}` : `Excluded: ${word}`);
     });
     document.addEventListener("keydown", event => { if (event.key === "Escape") closeWordBank(); });
@@ -706,7 +950,8 @@
     $("revealAfterFive").addEventListener("click", revealWordle);
     $("quitWordle").addEventListener("click", revealWordle);
     $("againWordle").addEventListener("click", startWordle);
-    $("shareWordle").addEventListener("click", () => shareText(wordleShareText()));
+    $("shareWordle").addEventListener("click", () => copyWordleShareText(wordleShareText()));
+    $("downloadWordleImage").addEventListener("click", downloadWordleImage);
 
     $("hangmanAlphabet").addEventListener("click", event => {
       const button = event.target.closest("[data-letter]");
@@ -717,6 +962,8 @@
     $("shareHangman").addEventListener("click", () => shareText(hangmanShareText()));
 
     // The home screen is the default entry point for GitHub Pages.
+    syncDifficultyControls();
+    renderWordList("");
     showView("home");
   </script>
 </body>
