@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#b45309">
-  <meta name="description" content="MAVRIX Wordle and Hangman — two games, one shared community word bank.">
-  <title>MAVRIX Wordle &amp; Hangman</title>
+  <meta name="description" content="MAVRIX Wordle, Hangman and Anagram — three games, one shared community word bank.">
+  <title>MAVRIX Word Games</title>
   <style>
     :root {
       color-scheme: dark;
@@ -64,6 +64,7 @@
     .intro { max-width: 650px; color: var(--muted); font-size: 16px; line-height: 1.65; }
     .home-hero { padding: clamp(22px, 5vw, 52px) 0 30px; }
     .game-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; margin-top: 26px; }
+    @media (min-width: 900px) { .game-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
     .game-card {
       position: relative; overflow: hidden; min-height: 252px; display: flex; flex-direction: column; align-items: flex-start;
       padding: 25px; border: 1px solid var(--line); border-radius: var(--radius); background: linear-gradient(145deg, rgba(66, 42, 24, .97), rgba(31, 23, 18, .98));
@@ -73,6 +74,9 @@
     .game-card h2 { margin: 20px 0 7px; font-size: 25px; letter-spacing: -.04em; }
     .game-card p { max-width: 350px; margin-bottom: 22px; color: var(--muted); font-size: 14px; line-height: 1.55; }
     .game-card .btn { margin-top: auto; position: relative; z-index: 1; }
+    .game-card-coming { border-style: dashed; background: linear-gradient(145deg, rgba(38, 42, 37, .88), rgba(22, 27, 24, .96)); }
+    .game-card-coming .game-icon { color: var(--muted); background: #29312b; }
+    .game-card-coming p { margin-bottom: 0; }
     .home-note { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin-top: 22px; color: var(--muted); font-size: 12px; }
     .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--lime); }
     .footer {
@@ -99,6 +103,7 @@
     .tile.grey { background: var(--grey); border-color: var(--grey); color: #fff; }
     .tile.red { background: var(--red); border-color: var(--red); color: #fff; }
     .tile-gap { width: 9px; }
+    .wordle-punctuation { min-width: 12px; height: 43px; display: inline-flex; align-items: center; justify-content: center; color: var(--text); font-size: 19px; font-weight: 900; }
     .direction-hint { margin-left: 6px; color: var(--lime); font-size: 18px; font-weight: 900; }
     .legend { display: flex; flex-wrap: wrap; gap: 12px; margin: 20px 0 0; color: var(--muted); font-size: 11px; }
     .legend span { display: inline-flex; align-items: center; gap: 6px; }
@@ -135,6 +140,20 @@
     .letter-btn:disabled { cursor: default; opacity: .82; }
     .guessed-summary { margin-top: 16px; color: var(--muted); font-size: 12px; line-height: 1.6; }
     .guessed-summary strong { color: var(--text); }
+    .anagram-instructions { margin: 0 0 17px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+    .anagram-board { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 7px; min-height: 72px; margin: 16px 0 22px; }
+    .anagram-slot { width: 37px; height: 44px; border: 1px dashed #71806f; border-radius: 9px; color: var(--text); background: #101712; font-size: 19px; font-weight: 900; text-transform: uppercase; }
+    .anagram-slot.filled { border-style: solid; border-color: #8b9d87; background: #243328; }
+    .anagram-slot.selected { outline: 3px solid var(--lime); outline-offset: 2px; }
+    .anagram-space { width: 14px; }
+    .anagram-punctuation { min-width: 13px; display: inline-grid; place-items: center; color: var(--text); font-size: 21px; font-weight: 900; }
+    .anagram-tray { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; min-height: 62px; padding: 13px; border: 1px solid var(--line); border-radius: 14px; background: #101712; }
+    .anagram-tile { min-width: 39px; height: 43px; border: 1px solid #526452; border-radius: 9px; color: var(--text); background: #26352a; font-size: 18px; font-weight: 900; text-transform: uppercase; }
+    .anagram-tile.selected { border-color: var(--lime); background: #523717; box-shadow: 0 0 0 2px rgba(255,189,105,.16); }
+    .anagram-tray-label { margin: 0 0 8px; color: var(--muted); font-size: 11px; font-weight: 900; letter-spacing: .12em; text-align: center; text-transform: uppercase; }
+    .anagram-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .anagram-controls .btn { flex: 1 1 145px; }
+    .anagram-slot:focus-visible, .anagram-tile:focus-visible { outline: 3px solid var(--lime); outline-offset: 2px; }
     .hidden { display: none !important; }
     .overlay { position: fixed; inset: 0; z-index: 10; display: grid; place-items: center; padding: 18px; background: rgba(0, 0, 0, .72); backdrop-filter: blur(8px); }
     .dialog { width: min(680px, 100%); max-height: min(82vh, 820px); display: flex; flex-direction: column; border: 1px solid #39483e; border-radius: 22px; background: #141c17; box-shadow: 0 25px 90px rgba(0,0,0,.55); }
@@ -175,6 +194,8 @@
       .guess-form .btn { width: 100%; }
       .tile { width: 36px; height: 38px; font-size: 15px; }
       .alphabet { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+      .anagram-slot { width: 32px; height: 40px; }
+      .anagram-tile { min-width: 34px; height: 40px; }
       .letter-btn { min-height: 39px; }
       .word-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .dialog-head, .dialog-body { padding-left: 16px; padding-right: 16px; }
@@ -216,8 +237,19 @@
           <p>Reveal the hidden word or phrase one letter at a time. Your available misses increase with the answer length.</p>
           <button class="btn btn-primary" id="startHangman" type="button">Play Hangman <span aria-hidden="true">→</span></button>
         </article>
+        <article class="game-card">
+          <div class="game-icon" aria-hidden="true">🔤</div>
+          <h2>Anagram</h2>
+          <p>Put every scrambled letter into the right slot to rebuild the word or phrase.</p>
+          <button class="btn btn-primary" id="startAnagram" type="button">Play Anagram <span aria-hidden="true">→</span></button>
+        </article>
+        <article class="game-card game-card-coming" aria-label="More games coming soon">
+          <div class="game-icon" aria-hidden="true">＋</div>
+          <h2>More games coming</h2>
+          <p>More MAVRIX word-game ideas are on the way. Watch this space.</p>
+        </article>
       </section>
-      <div class="home-note"><span class="dot"></span> Random answer every round <span class="dot"></span> Same word bank for both games <span class="dot"></span> Case-insensitive</div>
+      <div class="home-note"><span class="dot"></span> Random answer every round <span class="dot"></span> Same word bank for all games <span class="dot"></span> Case-insensitive</div>
       <div class="pool-settings">
         <label for="wordDifficultyHome">Word pool difficulty</label>
         <select class="pool-select" id="wordDifficultyHome">
@@ -299,12 +331,51 @@
           <p class="answer-line" id="hangmanAnswer"></p>
           <p id="hangmanEndCopy"></p>
           <div class="choice-actions">
-            <button class="btn btn-primary btn-small" id="shareHangman" type="button">↗ Share result</button>
+            <button class="btn btn-primary btn-small" id="shareHangman" type="button">Copy share text</button>
+            <button class="btn btn-small" id="downloadHangmanImage" type="button">Download result image</button>
             <button class="btn btn-small" id="againHangman" type="button">New random round</button>
           </div>
+          <textarea class="share-output hidden" id="hangmanShareOutput" readonly rows="6" aria-label="Hangman share text"></textarea>
+          <p class="helper hidden" id="hangmanShareHint">The share text is shown above. It is copied automatically when your browser allows it; you can also select it and copy it manually.</p>
         </div>
         <div class="choice-actions" style="margin-top:14px" id="hangmanQuitRow">
           <button class="btn btn-quiet btn-small" id="quitHangman" type="button">Reveal answer / quit</button>
+        </div>
+      </section>
+    </main>
+
+    <main id="anagramView" class="game-view hidden">
+      <div class="game-heading">
+        <div><div class="eyebrow">MAVRIX game 03</div><h1>Anagram</h1></div>
+        <div class="game-toolbar">
+          <button class="btn btn-small btn-quiet" type="button" data-home>← Home</button>
+          <button class="btn btn-small" type="button" data-word-bank>☷ Word list</button>
+        </div>
+      </div>
+      <section class="panel">
+        <div class="game-meta"><span class="pill" id="anagramAttemptCount">0 attempts</span><span class="pill">Every letter is used once</span><span class="pill">Random round</span></div>
+        <p class="anagram-instructions">The letters have been scrambled. Select a letter, then select its slot, or drag a letter into a slot. Spaces and punctuation stay in their original positions.</p>
+        <div class="anagram-board" id="anagramSlots" aria-label="Arrange the scrambled letters into these slots"></div>
+        <div class="game-separator"></div>
+        <p class="anagram-tray-label">Scrambled letters</p>
+        <div class="anagram-tray" id="anagramTiles" aria-label="Scrambled letters to place"></div>
+        <p class="status" id="anagramStatus" role="status" aria-live="polite">Arrange all the letters, then check your answer.</p>
+        <div class="anagram-controls" id="anagramControls">
+          <button class="btn btn-primary" id="checkAnagram" type="button">Check arrangement</button>
+          <button class="btn" id="resetAnagram" type="button">Return letters</button>
+          <button class="btn btn-quiet" id="revealAnagram" type="button">Reveal answer / quit</button>
+        </div>
+        <div class="end-box hidden" id="anagramEnd">
+          <h3 id="anagramEndTitle">Round complete</h3>
+          <p class="answer-line" id="anagramAnswer"></p>
+          <p id="anagramEndCopy"></p>
+          <div class="choice-actions">
+            <button class="btn btn-primary btn-small" id="shareAnagram" type="button">Copy share text</button>
+            <button class="btn btn-small" id="downloadAnagramImage" type="button">Download result image</button>
+            <button class="btn btn-small" id="againAnagram" type="button">New random round</button>
+          </div>
+          <textarea class="share-output hidden" id="anagramShareOutput" readonly rows="6" aria-label="Anagram share text"></textarea>
+          <p class="helper hidden" id="anagramShareHint">The share text is shown above. It is copied automatically when your browser allows it; you can also select the text and copy it manually.</p>
         </div>
       </section>
     </main>
@@ -320,7 +391,7 @@
       <div class="dialog-head"><div><div class="eyebrow">Shared collection</div><h2 id="wordBankTitle">MAVRIX word list</h2></div><button class="btn btn-small" id="closeWordBank" type="button" aria-label="Close word list">✕</button></div>
       <div class="dialog-body">
         <p class="word-count" id="wordBankCount"></p>
-        <p class="word-list-note">Tick a word to include it in random Wordle and Hangman rounds. Untick it to keep it out. Your choices are saved on this device. Easy excludes the default-off entries; Hard includes them unless you manually untick them. Player names are listed without team tags.</p>
+        <p class="word-list-note">Tick a word to include it in random Wordle, Hangman and Anagram rounds. Untick it to keep it out. Your choices are saved on this device. Easy excludes the default-off entries; Hard includes them unless you manually untick them. Player names are listed without team tags.</p>
         <div class="word-list-controls">
           <select class="pool-select" id="wordDifficultyList" aria-label="Word pool difficulty">
             <option value="easy">Easy — default excluded words stay off</option>
@@ -340,8 +411,8 @@
   <div class="toast hidden" id="toast" role="status" aria-live="polite"></div>
 
   <script>
-    // This is the one shared word bank used by BOTH games. Keep each comma-separated entry as supplied.
-    const WORD_BANK = `ASR,SVR,NSR,PLR,TEX,the spoy,mavrix,matt jones,jono jones,part time gamer,Iowcatalyst,Quindos,SHREDS,oak,cannachem,mavrix cup,Fury of Jehu,Crypticz,the spoy73,daniek,acletusburgerooo,Dockerz,Absolutesendature,Clapinz,elivatte,ʟ3ᴏɴɪx,Franki,FEVER,zevve,Worstplayeral,VegeCHEESEbread,maumaumai,apex,Davidisnthere,IPwandz,Wishing,ToastedPotato73,TheDonBro,the don bro,pre hop,speed tuck,race,slope stye,cheese,red bull,b8luerry,blueberry,jolly good,8pack,cold start,big timber,hips don't lie,darkfest,pineapple hitts b-side,triple 9,triple9,don't hang up,dpn't hang up!,pineapple hits,insta360,insta 360 line,bon voyage,enduro,helfare hot rod,helfare,waterfall's edge,the deep end,slim jim,helfarm,close encounter,crash site,lady of the lake,poop shoot,skinny pete,canopy cruiser,river gap,croc drop and roll,crate escape,dragon's back,creek side,crazy train,ridget jones,forest jam,marin,shimano,xbox,playstation,pc,29 jumps,I N85 I,bbl,bbbl,third kind games,thespoy73,thespoy`.split(",").map(word => word.trim()).filter(Boolean);
+    // This is the one shared word bank used by ALL games. Keep each comma-separated entry as supplied.
+    const WORD_BANK = `ASR,SVR,NSR,PLR,TEX,the spoy,mavrix,matt jones,jono jones,part time gamer,Iowcatalyst,Quindos,SHREDS,oak,cannachem,mavrix cup,Fury of Jehu,Crypticz,the spoy73,daniek,acletusburgerooo,Dockerz,Absolutesendature,Clapinz,elivatte,ʟ3ᴏɴɪx,Franki,FEVER,zevve,Worstplayeral,VegeCHEESEbread,maumaumai,apex,Davidisnthere,IPwandz,Wishing,ToastedPotato73,TheDonBro,the don bro,pre hop,speed tuck,race,slope stye,cheese,red bull,b8luerry,blueberry,jolly good,8pack,cold start,big timber,hips don't lie,darkfest,pineapple hitts b-side,triple 9,triple9,don't hang up,don't hang up!,pineapple hits,insta360,insta 360 line,bon voyage,enduro,helfare hot rod,helfare,waterfall's edge,the deep end,slim jim,helfarm,close encounter,crash site,lady of the lake,poop shoot,skinny pete,canopy cruiser,river gap,croc drop and roll,crate escape,dragon's back,creek side,crazy train,ridget jones,forest jam,marin,shimano,xbox,playstation,pc,29 jumps,I N85 I,bbl,bbbl,third kind games,thespoy73,thespoy`.split(",").map(word => word.trim()).filter(Boolean);
 
     // Easy starts with these words excluded. Hard includes them unless a player manually unticks them.
     // The original default exclusions (Franki and Fury of Jehu) are retained as well.
@@ -470,6 +541,7 @@
       $("homeView").classList.toggle("hidden", name !== "home");
       $("wordleView").classList.toggle("hidden", name !== "wordle");
       $("hangmanView").classList.toggle("hidden", name !== "hangman");
+      $("anagramView").classList.toggle("hidden", name !== "anagram");
       window.location.hash = name === "home" ? "home" : name;
     }
     function showToast(message) {
@@ -479,36 +551,11 @@
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => toast.classList.add("hidden"), 2600);
     }
-    async function shareText(text) {
-      if (navigator.share) {
-        try { await navigator.share({ title: "MAVRIX Word Games", text }); return; }
-        catch (error) { if (error && error.name === "AbortError") return; }
-      }
-      try {
-        if (navigator.clipboard && window.isSecureContext) {
-          await navigator.clipboard.writeText(text);
-        } else {
-          const helper = document.createElement("textarea");
-          helper.value = text;
-          helper.setAttribute("readonly", "");
-          helper.style.position = "fixed";
-          helper.style.opacity = "0";
-          document.body.appendChild(helper);
-          helper.select();
-          const copied = document.execCommand("copy");
-          helper.remove();
-          if (!copied) throw new Error("Copy unavailable");
-        }
-        showToast("Result copied — ready to share!");
-      } catch (error) {
-        showToast("Sharing is not available in this browser.");
-      }
-    }
-    async function copyWordleShareText(text) {
-      const output = $("wordleShareOutput");
+    async function copyShareText(text, outputId, hintId, gameName) {
+      const output = $(outputId);
       output.value = text;
       output.classList.remove("hidden");
-      $("wordleShareHint").classList.remove("hidden");
+      $(hintId).classList.remove("hidden");
       try {
         if (navigator.clipboard && window.isSecureContext) {
           await navigator.clipboard.writeText(text);
@@ -520,13 +567,17 @@
         }
         output.focus();
         output.select();
-        showToast("Wordle text copied — it is also shown below.");
+        showToast(`${gameName} text copied — it is also shown below.`);
       } catch (error) {
         output.focus();
         output.select();
         showToast("Share text shown below. Select it and copy it manually.");
       }
     }
+    function copyWordleShareText(text) {
+      return copyShareText(text, "wordleShareOutput", "wordleShareHint", "Wordle");
+    }
+
 
     // WORDLE
     function compareGuess(guess, answer) {
@@ -581,7 +632,11 @@
           continue;
         }
         const tokens = normalizedChars(char);
-        if (!tokens.length) continue;
+        if (!tokens.length) {
+          segments.push({ punctuation: true, char });
+          priorWasSpace = false;
+          continue;
+        }
         for (const token of tokens) {
           segments.push({ char, mark: marks[index++] || "grey" });
           priorWasSpace = false;
@@ -596,7 +651,9 @@
       $("wordleBoard").innerHTML = wordleState.guesses.map(item => {
         const tiles = wordleDisplaySegments(item.text, item.marks).map(part => part.gap
           ? `<span class="tile-gap" aria-hidden="true"></span>`
-          : `<span class="tile ${part.mark}" aria-label="${part.mark}">${escapeHtml(part.char.toUpperCase())}</span>`).join("");
+          : part.punctuation
+            ? `<span class="wordle-punctuation" aria-label="Punctuation">${escapeHtml(part.char)}</span>`
+            : `<span class="tile ${part.mark}" aria-label="${part.mark}">${escapeHtml(part.char.toUpperCase())}</span>`).join("");
         const hint = item.shorter ? `<span class="direction-hint" title="The answer is longer" aria-label="The answer is longer">→</span>` : "";
         return `<div class="guess-row">${tiles}${hint}</div>`;
       }).join("");
@@ -777,6 +834,79 @@
       }, "image/png");
     }
 
+    function wrapCanvasText(ctx, text, maxWidth) {
+      const words = String(text).split(/\s+/);
+      const lines = [];
+      let line = "";
+      for (const word of words) {
+        const candidate = line ? `${line} ${word}` : word;
+        if (line && ctx.measureText(candidate).width > maxWidth) {
+          lines.push(line);
+          line = word;
+        } else {
+          line = candidate;
+        }
+      }
+      if (line) lines.push(line);
+      return lines.length ? lines : [""];
+    }
+    function downloadSimpleResultImage(gameName, outcome, details, filename) {
+      const canvas = document.createElement("canvas");
+      const width = 1200;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) {
+        showToast("This browser could not create the result image.");
+        return;
+      }
+      ctx.font = "600 27px Inter, Arial, sans-serif";
+      const wrappedDetails = details.flatMap(line => wrapCanvasText(ctx, line, width - 230));
+      const height = Math.max(700, 520 + wrappedDetails.length * 58);
+      canvas.width = width;
+      canvas.height = height;
+      const draw = canvas.getContext("2d");
+      const background = draw.createLinearGradient(0, 0, width, height);
+      background.addColorStop(0, "#b45309");
+      background.addColorStop(1, "#3b2416");
+      draw.fillStyle = background;
+      draw.fillRect(0, 0, width, height);
+      drawRoundedRect(draw, 55, 55, width - 110, height - 110, 34, "#151c18");
+      draw.textBaseline = "alphabetic";
+      draw.fillStyle = "#ffbd69";
+      draw.font = "900 28px Inter, Arial, sans-serif";
+      draw.fillText("MAVRIX WORD GAMES", 105, 130);
+      draw.fillStyle = "#f3f7f3";
+      draw.font = "900 68px Inter, Arial, sans-serif";
+      drawFittedText(draw, `${gameName.toUpperCase()} RESULT`, 105, 215, width - 210, 68, 900);
+      draw.fillStyle = /solved|won/i.test(outcome) ? "#b8e6a5" : "#ffbd69";
+      draw.font = "800 34px Inter, Arial, sans-serif";
+      drawFittedText(draw, outcome, 105, 285, width - 210, 34, 800);
+      let y = 370;
+      for (const line of wrappedDetails) {
+        draw.fillStyle = "#f3f7f3";
+        draw.font = "600 27px Inter, Arial, sans-serif";
+        drawFittedText(draw, line, 105, y, width - 210, 27, 600);
+        y += 58;
+      }
+      draw.fillStyle = "#718078";
+      draw.font = "600 18px Inter, Arial, sans-serif";
+      draw.fillText("Shared MAVRIX word bank", 105, height - 105);
+      canvas.toBlob(blob => {
+        if (!blob) {
+          showToast("This browser could not export the result image.");
+          return;
+        }
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement("a");
+        link.href = url;
+        link.download = filename;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+        showToast(`${gameName} result image downloaded.`);
+      }, "image/png");
+    }
+
     // HANGMAN — at least six misses, with one available miss per answer character for longer entries.
     const ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789".split("");
     function hangmanLifeLimit(answer) {
@@ -786,6 +916,9 @@
       const answer = pickRandomWord();
       if (!answer) return;
       hangmanState = { answer, maxMisses: hangmanLifeLimit(answer), guessed: new Set(), misses: 0, ended: false, won: false, revealed: false };
+      $("hangmanShareOutput").value = "";
+      $("hangmanShareOutput").classList.add("hidden");
+      $("hangmanShareHint").classList.add("hidden");
       $("hangmanStatus").textContent = "Choose a letter or number to begin.";
       $("hangmanEnd").classList.add("hidden");
       $("hangmanQuitRow").classList.remove("hidden");
@@ -862,13 +995,192 @@
       renderHangman();
     }
     function hangmanShareText() {
-      const hearts = `${hangmanState.maxMisses - hangmanState.misses}/${hangmanState.maxMisses} lives`;
       const correct = [...hangmanState.guessed].filter(letter => normalizedChars(hangmanState.answer).includes(letter)).sort().join(" ") || "—";
       const missed = [...hangmanState.guessed].filter(letter => !normalizedChars(hangmanState.answer).includes(letter)).sort().join(" ") || "—";
-      return `MAVRIX Hangman\n${hangmanState.won ? "✅ Solved" : "❌ Not solved"} · ${hangmanState.misses}/${hangmanState.maxMisses} misses\n${hearts}\nCorrect: ${correct}\nMissed: ${missed}`;
+      return `MAVRIX Hangman\n${hangmanState.won ? "✅ Solved" : "❌ Not solved"} · ${hangmanState.misses}/${hangmanState.maxMisses} misses\nAnswer: ${hangmanState.answer}\nCorrect: ${correct}\nMissed: ${missed}`;
+    }
+    function downloadHangmanImage() {
+      if (!hangmanState || !hangmanState.ended) return;
+      const correct = [...hangmanState.guessed].filter(letter => normalizedChars(hangmanState.answer).includes(letter)).sort().join(" ") || "—";
+      const missed = [...hangmanState.guessed].filter(letter => !normalizedChars(hangmanState.answer).includes(letter)).sort().join(" ") || "—";
+      downloadSimpleResultImage("Hangman", hangmanState.won ? "Solved!" : "Not solved", [
+        `Answer: ${hangmanState.answer}`,
+        `Misses: ${hangmanState.misses} / ${hangmanState.maxMisses}`,
+        `Correct letters: ${correct}`,
+        `Missed letters: ${missed}`
+      ], "mavrix-hangman-result.png");
     }
 
-    // WORD BANK DIALOG — every toggle controls the shared random pool for both games.
+
+    // ANAGRAM — draws exclusively from the same checked word pool as Wordle and Hangman.
+    let anagramState = null;
+    function answerSegments(answer) {
+      const segments = [];
+      let slotIndex = 0;
+      for (const char of Array.from(answer)) {
+        if (/\s/.test(char)) {
+          if (segments.length && segments[segments.length - 1].kind !== "space") segments.push({ kind: "space" });
+          continue;
+        }
+        const tokens = normalizedChars(char);
+        if (!tokens.length) {
+          segments.push({ kind: "punctuation", value: char });
+          continue;
+        }
+        for (const token of tokens) segments.push({ kind: "slot", index: slotIndex++, target: token });
+      }
+      while (segments.length && segments[segments.length - 1].kind === "space") segments.pop();
+      return { segments, slotCount: slotIndex };
+    }
+    function makeScrambledTiles(tokens) {
+      const shuffled = tokens.map((char, id) => ({ id, char }));
+      if (shuffled.length > 1) {
+        for (let attempt = 0; attempt < 40; attempt++) {
+          for (let i = shuffled.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+          }
+          if (shuffled.some((tile, index) => tile.char !== tokens[index])) break;
+        }
+      }
+      return shuffled;
+    }
+    function startAnagram() {
+      const answer = pickRandomWord();
+      if (!answer) return;
+      const tokens = normalizedChars(answer);
+      if (!tokens.length) {
+        showToast("That word has no letters to arrange. Please choose another word.");
+        return;
+      }
+      const parsed = answerSegments(answer);
+      anagramState = {
+        answer,
+        targetTokens: tokens,
+        segments: parsed.segments,
+        slots: Array(tokens.length).fill(null),
+        tiles: makeScrambledTiles(tokens),
+        selectedTileId: null,
+        attempts: 0,
+        moves: 0,
+        ended: false,
+        won: false,
+        revealed: false
+      };
+      $("anagramShareOutput").value = "";
+      $("anagramShareOutput").classList.add("hidden");
+      $("anagramShareHint").classList.add("hidden");
+      $("anagramEnd").classList.add("hidden");
+      $("anagramControls").classList.remove("hidden");
+      $("anagramStatus").textContent = "Arrange all the letters, then check your answer.";
+      renderAnagram();
+      showView("anagram");
+    }
+    function placedTileIds() {
+      return new Set(anagramState.slots.filter(id => id !== null));
+    }
+    function placeAnagramTile(tileId, slotIndex) {
+      if (!anagramState || anagramState.ended) return;
+      if (!anagramState.tiles.some(tile => tile.id === tileId) || slotIndex < 0 || slotIndex >= anagramState.slots.length) return;
+      const priorSlot = anagramState.slots.indexOf(tileId);
+      if (priorSlot !== -1) anagramState.slots[priorSlot] = null;
+      anagramState.slots[slotIndex] = tileId;
+      anagramState.selectedTileId = null;
+      anagramState.moves++;
+      renderAnagram();
+    }
+    function handleAnagramSlot(slotIndex) {
+      if (!anagramState || anagramState.ended) return;
+      const currentTile = anagramState.slots[slotIndex];
+      if (anagramState.selectedTileId !== null) {
+        placeAnagramTile(anagramState.selectedTileId, slotIndex);
+      } else if (currentTile !== null) {
+        anagramState.slots[slotIndex] = null;
+        anagramState.moves++;
+        renderAnagram();
+      }
+    }
+    function renderAnagram() {
+      if (!anagramState) return;
+      const assigned = placedTileIds();
+      const tileById = new Map(anagramState.tiles.map(tile => [tile.id, tile]));
+      $("anagramAttemptCount").textContent = `${anagramState.attempts} ${anagramState.attempts === 1 ? "attempt" : "attempts"}`;
+      $("anagramSlots").innerHTML = anagramState.segments.map(segment => {
+        if (segment.kind === "space") return `<span class="anagram-space" aria-hidden="true"></span>`;
+        if (segment.kind === "punctuation") return `<span class="anagram-punctuation" aria-label="Punctuation">${escapeHtml(segment.value)}</span>`;
+        const tileId = anagramState.slots[segment.index];
+        const tile = tileId === null ? null : tileById.get(tileId);
+        const selected = tileId !== null && tileId === anagramState.selectedTileId;
+        const disabled = anagramState.ended ? "disabled" : "";
+        return `<button class="anagram-slot ${tile ? "filled" : ""} ${selected ? "selected" : ""}" type="button" data-anagram-slot="${segment.index}" ${disabled} aria-label="Slot ${segment.index + 1}${tile ? ` contains ${escapeHtml(tile.char.toUpperCase())}` : " is empty"}">${tile ? escapeHtml(tile.char.toUpperCase()) : "&nbsp;"}</button>`;
+      }).join("");
+      $("anagramTiles").innerHTML = anagramState.tiles.filter(tile => !assigned.has(tile.id)).map(tile =>
+        `<button class="anagram-tile ${anagramState.selectedTileId === tile.id ? "selected" : ""}" type="button" draggable="${!anagramState.ended}" data-anagram-tile="${tile.id}" ${anagramState.ended ? "disabled" : ""} aria-label="Select letter ${escapeHtml(tile.char.toUpperCase())}">${escapeHtml(tile.char.toUpperCase())}</button>`
+      ).join("");
+      if (!anagramState.ended) {
+        $("anagramControls").classList.remove("hidden");
+      } else {
+        $("anagramControls").classList.add("hidden");
+      }
+    }
+    function resetAnagram() {
+      if (!anagramState || anagramState.ended) return;
+      anagramState.slots.fill(null);
+      anagramState.selectedTileId = null;
+      anagramState.moves++;
+      $("anagramStatus").textContent = "All letters returned. Try a new arrangement.";
+      renderAnagram();
+    }
+    function checkAnagram() {
+      if (!anagramState || anagramState.ended) return;
+      if (anagramState.slots.some(id => id === null)) {
+        $("anagramStatus").textContent = "Fill every letter slot before checking your answer.";
+        return;
+      }
+      anagramState.attempts++;
+      const byId = new Map(anagramState.tiles.map(tile => [tile.id, tile]));
+      const attempt = anagramState.slots.map(id => byId.get(id)?.char || "");
+      const correct = attempt.join("") === anagramState.targetTokens.join("");
+      if (correct) {
+        anagramState.ended = true;
+        anagramState.won = true;
+        $("anagramStatus").textContent = "Perfect — you solved the anagram!";
+        finishAnagram();
+      } else {
+        $("anagramStatus").textContent = "Not quite. Rearrange the letters and try again.";
+        renderAnagram();
+      }
+    }
+    function finishAnagram() {
+      $("anagramEnd").classList.remove("hidden");
+      $("anagramEndTitle").textContent = anagramState.won ? "Solved!" : "Round finished";
+      $("anagramAnswer").textContent = `Answer: ${anagramState.answer}`;
+      $("anagramEndCopy").textContent = anagramState.won
+        ? `Solved in ${anagramState.attempts} ${anagramState.attempts === 1 ? "attempt" : "attempts"}.`
+        : "You revealed the answer. Start another random round when you're ready.";
+      renderAnagram();
+    }
+    function revealAnagram() {
+      if (!anagramState || anagramState.ended) return;
+      anagramState.ended = true;
+      anagramState.won = false;
+      anagramState.revealed = true;
+      $("anagramStatus").textContent = "Answer revealed.";
+      finishAnagram();
+    }
+    function anagramShareText() {
+      return `MAVRIX Anagram\n${anagramState.won ? "✅ Solved" : "❌ Not solved"} · ${anagramState.attempts} ${anagramState.attempts === 1 ? "attempt" : "attempts"}\nAnswer: ${anagramState.answer}\nLetters: ${anagramState.targetTokens.map(char => char.toUpperCase()).join(" ")}`;
+    }
+    function downloadAnagramImage() {
+      if (!anagramState || !anagramState.ended) return;
+      downloadSimpleResultImage("Anagram", anagramState.won ? "Solved!" : "Not solved", [
+        `Answer: ${anagramState.answer}`,
+        `Attempts: ${anagramState.attempts}`,
+        `Letters: ${anagramState.targetTokens.map(char => char.toUpperCase()).join(" ")}`
+      ], "mavrix-anagram-result.png");
+    }
+
+    // WORD BANK DIALOG — every toggle controls the shared random pool for all three games.
     function renderWordList(query = "") {
       const normalizedQuery = query.trim().toLocaleLowerCase();
       const filter = $("wordListFilter").value;
@@ -896,6 +1208,7 @@
     // Event wiring
     $("startWordle").addEventListener("click", startWordle);
     $("startHangman").addEventListener("click", startHangman);
+    $("startAnagram").addEventListener("click", startAnagram);
     $("brandHome").addEventListener("click", event => { event.preventDefault(); showView("home"); });
     document.querySelectorAll("[data-home]").forEach(button => button.addEventListener("click", () => showView("home")));
     document.querySelectorAll("[data-word-bank]").forEach(button => button.addEventListener("click", openWordBank));
@@ -959,7 +1272,42 @@
     });
     $("quitHangman").addEventListener("click", revealHangman);
     $("againHangman").addEventListener("click", startHangman);
-    $("shareHangman").addEventListener("click", () => shareText(hangmanShareText()));
+    $("shareHangman").addEventListener("click", () => copyShareText(hangmanShareText(), "hangmanShareOutput", "hangmanShareHint", "Hangman"));
+    $("downloadHangmanImage").addEventListener("click", downloadHangmanImage);
+
+    $("anagramSlots").addEventListener("click", event => {
+      const slot = event.target.closest("[data-anagram-slot]");
+      if (slot) handleAnagramSlot(Number(slot.dataset.anagramSlot));
+    });
+    $("anagramTiles").addEventListener("click", event => {
+      const tile = event.target.closest("[data-anagram-tile]");
+      if (!tile || !anagramState || anagramState.ended) return;
+      const tileId = Number(tile.dataset.anagramTile);
+      anagramState.selectedTileId = anagramState.selectedTileId === tileId ? null : tileId;
+      renderAnagram();
+    });
+    $("anagramTiles").addEventListener("dragstart", event => {
+      const tile = event.target.closest("[data-anagram-tile]");
+      if (!tile || !anagramState || anagramState.ended) return;
+      event.dataTransfer.setData("text/plain", tile.dataset.anagramTile);
+      event.dataTransfer.effectAllowed = "move";
+    });
+    $("anagramSlots").addEventListener("dragover", event => {
+      if (event.target.closest("[data-anagram-slot]")) event.preventDefault();
+    });
+    $("anagramSlots").addEventListener("drop", event => {
+      const slot = event.target.closest("[data-anagram-slot]");
+      if (!slot) return;
+      event.preventDefault();
+      const tileId = Number(event.dataTransfer.getData("text/plain"));
+      if (Number.isInteger(tileId)) placeAnagramTile(tileId, Number(slot.dataset.anagramSlot));
+    });
+    $("checkAnagram").addEventListener("click", checkAnagram);
+    $("resetAnagram").addEventListener("click", resetAnagram);
+    $("revealAnagram").addEventListener("click", revealAnagram);
+    $("againAnagram").addEventListener("click", startAnagram);
+    $("shareAnagram").addEventListener("click", () => copyShareText(anagramShareText(), "anagramShareOutput", "anagramShareHint", "Anagram"));
+    $("downloadAnagramImage").addEventListener("click", downloadAnagramImage);
 
     // The home screen is the default entry point for GitHub Pages.
     syncDifficultyControls();
