@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#b45309">
-  <meta name="description" content="MAVRIX Wordle, Hangman and Anagram — three games, one shared community word bank.">
+  <meta name="description" content="MAVRIX Wordle, Hangman, Anagram and Guess the Rider.">
   <title>MAVRIX Word Games</title>
   <style>
     :root {
@@ -77,6 +77,18 @@
     .game-card-coming { border-style: dashed; background: linear-gradient(145deg, rgba(38, 42, 37, .88), rgba(22, 27, 24, .96)); }
     .game-card-coming .game-icon { color: var(--muted); background: #29312b; }
     .game-card-coming p { margin-bottom: 0; }
+    .game-card-rider { background: linear-gradient(145deg, rgba(65, 46, 25, .98), rgba(28, 24, 19, .98)); }
+    .rider-testing-tag { display: inline-flex; align-items: center; gap: 6px; margin-top: 12px; padding: 6px 9px; border: 1px solid rgba(255,189,105,.35); border-radius: 999px; color: var(--lime); background: rgba(255,189,105,.08); font-size: 10px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; }
+    .rider-video-frame { overflow: hidden; width: 100%; margin: 15px 0 18px; border: 1px solid var(--line); border-radius: 15px; background: #050706; }
+    .rider-video { display: block; width: 100%; max-height: 460px; aspect-ratio: 16 / 9; background: #050706; object-fit: contain; }
+    .rider-empty { margin-top: 14px; padding: 20px; border: 1px dashed #58685b; border-radius: 15px; background: #101712; }
+    .rider-empty h3 { margin: 0 0 8px; font-size: 18px; }
+    .rider-empty p { margin: 0 0 10px; color: var(--muted); font-size: 13px; line-height: 1.6; }
+    .rider-empty p:last-child { margin-bottom: 0; }
+    .rider-mode-pill { color: var(--lime); border-color: rgba(255,189,105,.35); }
+    .rider-config-code { display: block; margin-top: 9px; padding: 11px; overflow-wrap: anywhere; border: 1px solid var(--line); border-radius: 10px; color: #dce8dd; background: #080d0a; font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .rider-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .rider-actions .btn { flex: 1 1 150px; }
     .home-note { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin-top: 22px; color: var(--muted); font-size: 12px; }
     .dot { width: 5px; height: 5px; border-radius: 50%; background: var(--lime); }
     .footer {
@@ -196,6 +208,7 @@
       .alphabet { grid-template-columns: repeat(7, minmax(0, 1fr)); }
       .anagram-slot { width: 32px; height: 40px; }
       .anagram-tile { min-width: 34px; height: 40px; }
+      .rider-video { max-height: 300px; }
       .letter-btn { min-height: 39px; }
       .word-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .dialog-head, .dialog-body { padding-left: 16px; padding-right: 16px; }
@@ -222,7 +235,7 @@
       <section class="home-hero">
         <div class="eyebrow">One community · One shared word bank</div>
         <h1>MAVRIX<br><span>WORD GAMES</span></h1>
-        <p class="intro">Pick a game and see what you get. Every round draws a random word or phrase from the same MAVRIX collection — no daily schedule, no fixed answer.</p>
+        <p class="intro">Pick a game and see what you get. Wordle, Hangman and Anagram use the shared MAVRIX word bank. Guess the Rider uses clips from the rider clips folder in this GitHub repository.</p>
       </section>
       <section class="game-grid" aria-label="Choose a game">
         <article class="game-card">
@@ -242,6 +255,13 @@
           <h2>Anagram</h2>
           <p>Put every scrambled letter into the right slot to rebuild the word or phrase.</p>
           <button class="btn btn-primary" id="startAnagram" type="button">Play Anagram <span aria-hidden="true">→</span></button>
+        </article>
+        <article class="game-card game-card-rider">
+          <div class="game-icon" aria-hidden="true">🚵</div>
+          <h2>Guess the Rider</h2>
+          <p>Watch a riding clip and guess the rider's name. Clips are discovered from the GitHub <strong>rider clips</strong> folder.</p>
+          <button class="btn btn-primary" id="startRider" type="button">Try Guess the Rider <span aria-hidden="true">→</span></button>
+          <span class="rider-testing-tag">In testing</span>
         </article>
         <article class="game-card game-card-coming" aria-label="More games coming soon">
           <div class="game-icon" aria-hidden="true">＋</div>
@@ -380,6 +400,57 @@
       </section>
     </main>
 
+    <main id="riderView" class="game-view hidden">
+      <div class="game-heading">
+        <div><div class="eyebrow">MAVRIX game 04 · testing</div><h1>Guess the Rider</h1></div>
+        <div class="game-toolbar">
+          <button class="btn btn-small btn-quiet" type="button" data-home>← Home</button>
+        </div>
+      </div>
+      <section class="panel">
+        <div class="game-meta">
+          <span class="pill rider-mode-pill">In testing</span>
+          <span class="pill" id="riderClipCount">Looking for rider clips…</span>
+          <span class="pill" id="riderAttemptCount">0 guesses</span>
+        </div>
+        <div class="rider-empty" id="riderEmpty">
+          <h3 id="riderEmptyTitle">Loading rider clips…</h3>
+          <p id="riderEmptyCopy">Checking the GitHub rider clips folder.</p>
+          <p id="riderEmptyExtra"></p>
+          <div class="rider-actions">
+            <button class="btn btn-primary btn-small" id="retryRiderLoad" type="button">Check for clips again</button>
+            <button class="btn btn-quiet btn-small" type="button" data-home>Back to home</button>
+          </div>
+        </div>
+        <div id="riderGameArea" class="hidden">
+          <div class="rider-video-frame">
+            <video class="rider-video" id="riderVideo" controls playsinline preload="metadata">
+              Your browser does not support HTML video.
+            </video>
+          </div>
+          <p class="helper">Watch the clip and enter the rider's name. Names are checked without case sensitivity; underscores in filenames are treated as spaces.</p>
+          <form class="guess-form" id="riderGuessForm">
+            <input class="guess-input" id="riderGuessInput" type="text" maxlength="100" autocomplete="off" autocapitalize="words" spellcheck="false" placeholder="Who is the rider?" aria-label="Guess the rider's name" required>
+            <button class="btn btn-primary" type="submit">Submit guess</button>
+          </form>
+          <p class="status" id="riderStatus" role="status" aria-live="polite">Make your first guess.</p>
+          <div class="end-box hidden" id="riderEnd">
+            <h3 id="riderEndTitle">Round complete</h3>
+            <p class="answer-line" id="riderAnswer"></p>
+            <p id="riderEndCopy"></p>
+            <div class="choice-actions">
+              <button class="btn btn-primary btn-small" id="nextRiderClip" type="button">Next random clip</button>
+              <button class="btn btn-small" type="button" data-home>Back to home</button>
+            </div>
+          </div>
+          <div class="rider-actions" id="riderRoundActions">
+            <button class="btn btn-quiet btn-small" id="revealRider" type="button">Reveal rider / skip clip</button>
+            <button class="btn btn-small btn-quiet" id="nextRiderClipQuick" type="button">Skip to next clip</button>
+          </div>
+        </div>
+      </section>
+    </main>
+
     <footer class="footer">
       <p class="footer-copy"><strong>Want more words added?</strong> DM <strong>SVR Part-Time Gamer</strong> on Discord and I'll get more words added. If you don't have me added, maybe soon we'll have a way to submit new words directly through the game.</p>
       <p class="credit">Credit to The Spoy</p>
@@ -405,6 +476,23 @@
         </div>
         <input class="search-input" id="wordSearch" type="search" placeholder="Search the word list…" aria-label="Search words" style="margin-top:10px">
         <div class="word-list" id="wordList"></div>
+      </div>
+    </section>
+  </div>
+  <div class="overlay hidden" id="riderTestingOverlay" role="dialog" aria-modal="true" aria-labelledby="riderTestingTitle">
+    <section class="dialog" style="width:min(520px,100%);max-height:82vh">
+      <div class="dialog-head">
+        <div><div class="eyebrow">MAVRIX game 04</div><h2 id="riderTestingTitle">This is in testing</h2></div>
+        <button class="btn btn-small" id="closeRiderTesting" type="button" aria-label="Close testing notice">✕</button>
+      </div>
+      <div class="dialog-body">
+        <p style="color:var(--text);font-weight:800;line-height:1.55">Guess the Rider is a new game mode and may not work properly yet.</p>
+        <p class="helper">It looks for video files in the <strong>rider clips</strong> folder in this website's public GitHub repository. The clips should be named like <strong>rider1_Rider Name.mp4</strong>. The number is ignored; the name after the underscore is the answer.</p>
+        <p class="helper">If no clips appear yet, that's okay — you can add them to GitHub later.</p>
+        <div class="choice-actions" style="margin-top:18px">
+          <button class="btn btn-primary btn-small" id="continueRiderTesting" type="button">Continue to testing mode</button>
+          <button class="btn btn-small" id="cancelRiderTesting" type="button">Back to home</button>
+        </div>
       </div>
     </section>
   </div>
@@ -542,6 +630,7 @@
       $("wordleView").classList.toggle("hidden", name !== "wordle");
       $("hangmanView").classList.toggle("hidden", name !== "hangman");
       $("anagramView").classList.toggle("hidden", name !== "anagram");
+      $("riderView").classList.toggle("hidden", name !== "rider");
       window.location.hash = name === "home" ? "home" : name;
     }
     function showToast(message) {
@@ -1180,6 +1269,201 @@
       ], "mavrix-anagram-result.png");
     }
 
+    // GUESS THE RIDER — loads public clips from the GitHub "rider clips" folder.
+    // On standard GitHub Pages URLs, the owner/repository are inferred from the site URL.
+    // A root-level rider-clips.json manifest is supported as a fallback for custom domains.
+    let riderClips = [];
+    let riderState = null;
+    let riderLoadPromise = null;
+    let lastRiderClipKey = "";
+    const RIDER_VIDEO_EXTENSIONS = new Set(["mp4", "webm", "mov", "m4v"]);
+
+    function getGithubPagesRepository() {
+      const host = window.location.hostname.toLowerCase();
+      if (!host.endsWith(".github.io")) return null;
+      const owner = host.slice(0, -".github.io".length);
+      if (!owner) return null;
+      const pathParts = window.location.pathname.split("/").filter(Boolean).map(part => {
+        try { return decodeURIComponent(part); } catch { return part; }
+      });
+      // User/organisation pages live at owner.github.io; project pages use /repository/.
+      const repo = pathParts.length ? pathParts[0] : `${owner}.github.io`;
+      return { owner, repo };
+    }
+
+    function riderAnswerFromFilename(filename) {
+      const base = String(filename || "").split(/[\\/]/).pop() || "";
+      const match = base.match(/^rider\d+_(.+)\.([^.]+)$/i);
+      if (!match || !RIDER_VIDEO_EXTENSIONS.has(match[2].toLowerCase())) return "";
+      return match[1].replace(/_/g, " ").trim();
+    }
+
+    function normalizeRiderName(value) {
+      return String(value || "").normalize("NFKC").trim().replace(/[_\s]+/g, " ").toLocaleLowerCase();
+    }
+
+    async function fetchRiderClipsFromGithub() {
+      const repoInfo = getGithubPagesRepository();
+      if (!repoInfo) throw new Error("The GitHub repository could not be inferred from this website address.");
+      const apiUrl = `https://api.github.com/repos/${encodeURIComponent(repoInfo.owner)}/${encodeURIComponent(repoInfo.repo)}/contents/${encodeURIComponent("rider clips")}`;
+      const response = await fetch(apiUrl, {
+        headers: { "Accept": "application/vnd.github+json", "X-GitHub-Api-Version": "2022-11-28" },
+        cache: "no-store"
+      });
+      if (!response.ok) {
+        if (response.status === 404) throw new Error('The "rider clips" folder was not found in the public repository.');
+        if (response.status === 403) throw new Error("GitHub temporarily blocked the folder listing, or its public API limit was reached.");
+        throw new Error(`GitHub folder lookup returned ${response.status}.`);
+      }
+      const entries = await response.json();
+      if (!Array.isArray(entries)) throw new Error("GitHub did not return a folder listing.");
+      return entries
+        .filter(entry => entry && entry.type === "file")
+        .map(entry => {
+          const answer = riderAnswerFromFilename(entry.name);
+          return answer && entry.download_url ? {
+            key: entry.path || entry.name,
+            file: entry.name,
+            answer,
+            url: entry.download_url
+          } : null;
+        })
+        .filter(Boolean)
+        .sort((a, b) => a.file.localeCompare(b.file, undefined, { sensitivity: "base" }));
+    }
+
+    async function fetchRiderClipsFromManifest() {
+      const manifestUrl = new URL("rider-clips.json", document.baseURI);
+      const response = await fetch(manifestUrl.toString(), { cache: "no-store" });
+      if (!response.ok) throw new Error(`The rider-clips.json fallback manifest could not be loaded (${response.status}).`);
+      const manifest = await response.json();
+      const entries = Array.isArray(manifest) ? manifest : manifest?.clips;
+      if (!Array.isArray(entries)) throw new Error("The rider-clips.json file must contain a clips array.");
+      return entries.map((entry, index) => {
+        if (!entry || typeof entry !== "object") return null;
+        const file = typeof entry.file === "string" ? entry.file : "";
+        const answer = String(entry.answer || riderAnswerFromFilename(file)).trim();
+        const urlValue = typeof entry.url === "string" ? entry.url : file;
+        if (!answer || !urlValue) return null;
+        let url;
+        try { url = new URL(urlValue, document.baseURI).toString(); } catch { return null; }
+        return { key: entry.id || file || `manifest-${index}`, file, answer, url };
+      }).filter(Boolean);
+    }
+
+    async function discoverRiderClips(force = false) {
+      if (riderLoadPromise && !force) return riderLoadPromise;
+      riderLoadPromise = (async () => {
+        let githubError = null;
+        try {
+          const fromGithub = await fetchRiderClipsFromGithub();
+          if (fromGithub.length) return fromGithub;
+          githubError = new Error('The "rider clips" folder exists, but it has no files with a supported rider filename yet.');
+        } catch (error) { githubError = error; }
+        try {
+          const fromManifest = await fetchRiderClipsFromManifest();
+          if (fromManifest.length) return fromManifest;
+        } catch (manifestError) {
+          if (!githubError) githubError = manifestError;
+        }
+        throw githubError || new Error("No rider clips were found yet.");
+      })();
+      try { return await riderLoadPromise; }
+      catch (error) { riderLoadPromise = null; throw error; }
+    }
+
+    function openRiderTesting() {
+      $("riderTestingOverlay").classList.remove("hidden");
+      setTimeout(() => $("continueRiderTesting").focus(), 25);
+    }
+
+    async function launchRiderTesting(forceReload = false) {
+      $("riderTestingOverlay").classList.add("hidden");
+      showView("rider");
+      $("riderGameArea").classList.add("hidden");
+      $("riderEmpty").classList.remove("hidden");
+      $("riderEmptyTitle").textContent = "Looking for rider clips…";
+      $("riderEmptyCopy").textContent = 'Checking the GitHub "rider clips" folder.';
+      $("riderEmptyExtra").textContent = "";
+      $("riderClipCount").textContent = "Loading clips…";
+      try {
+        riderClips = await discoverRiderClips(forceReload);
+        $("riderClipCount").textContent = `${riderClips.length} ${riderClips.length === 1 ? "clip" : "clips"} found`;
+        $("riderEmpty").classList.add("hidden");
+        $("riderGameArea").classList.remove("hidden");
+        startRiderRound();
+      } catch (error) {
+        riderClips = [];
+        $("riderClipCount").textContent = "No clips loaded";
+        $("riderEmptyTitle").textContent = "No rider clips found yet";
+        $("riderEmptyCopy").textContent = error?.message || "The rider clips could not be loaded.";
+        $("riderEmptyExtra").innerHTML = 'Add supported video files to the repository folder <strong>rider clips</strong>. Name each file like <strong>rider1_Rider Name.mp4</strong>. Supported formats: MP4, WebM, MOV and M4V.';
+      }
+    }
+
+    function startRiderRound() {
+      if (!riderClips.length) return;
+      const choices = riderClips.length > 1 ? riderClips.filter(clip => clip.key !== lastRiderClipKey) : riderClips;
+      const clip = choices[Math.floor(Math.random() * choices.length)];
+      lastRiderClipKey = clip.key;
+      riderState = { clip, attempts: 0, ended: false, won: false, revealed: false };
+      $("riderAttemptCount").textContent = "0 guesses";
+      $("riderGuessInput").value = "";
+      $("riderGuessForm").classList.remove("hidden");
+      $("riderEnd").classList.add("hidden");
+      $("riderRoundActions").classList.remove("hidden");
+      $("riderStatus").textContent = "Watch the clip and make your guess.";
+      const video = $("riderVideo");
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+      video.src = clip.url;
+      video.onerror = () => {
+        $("riderStatus").textContent = "This video could not be loaded. Check that the file is a supported format and can be viewed publicly.";
+      };
+      video.load();
+    }
+
+    function finishRiderRound(won, revealed = false) {
+      if (!riderState || riderState.ended) return;
+      riderState.ended = true;
+      riderState.won = won;
+      riderState.revealed = revealed;
+      $("riderVideo").pause();
+      $("riderGuessForm").classList.add("hidden");
+      $("riderRoundActions").classList.add("hidden");
+      $("riderEnd").classList.remove("hidden");
+      $("riderEndTitle").textContent = won ? "Correct rider!" : "Rider revealed";
+      $("riderAnswer").textContent = `Answer: ${riderState.clip.answer}`;
+      $("riderEndCopy").textContent = won
+        ? `You identified the rider in ${riderState.attempts} ${riderState.attempts === 1 ? "guess" : "guesses"}.`
+        : "Try another random clip whenever you are ready.";
+    }
+
+    function submitRiderGuess(event) {
+      event.preventDefault();
+      if (!riderState || riderState.ended) return;
+      const guess = $("riderGuessInput").value;
+      if (!normalizeRiderName(guess)) {
+        $("riderStatus").textContent = "Enter a rider name first.";
+        return;
+      }
+      riderState.attempts++;
+      $("riderAttemptCount").textContent = `${riderState.attempts} ${riderState.attempts === 1 ? "guess" : "guesses"}`;
+      if (normalizeRiderName(guess) === normalizeRiderName(riderState.clip.answer)) {
+        $("riderStatus").textContent = "That's right!";
+        finishRiderRound(true);
+      } else {
+        $("riderStatus").textContent = "Not quite — have another look at the clip and try again.";
+        $("riderGuessInput").select();
+      }
+    }
+
+    function revealRiderAnswer() {
+      if (!riderState || riderState.ended) return;
+      finishRiderRound(false, true);
+    }
+
     // WORD BANK DIALOG — every toggle controls the shared random pool for all three games.
     function renderWordList(query = "") {
       const normalizedQuery = query.trim().toLocaleLowerCase();
@@ -1308,6 +1592,19 @@
     $("againAnagram").addEventListener("click", startAnagram);
     $("shareAnagram").addEventListener("click", () => copyShareText(anagramShareText(), "anagramShareOutput", "anagramShareHint", "Anagram"));
     $("downloadAnagramImage").addEventListener("click", downloadAnagramImage);
+
+    $("startRider").addEventListener("click", openRiderTesting);
+    $("continueRiderTesting").addEventListener("click", () => launchRiderTesting(false));
+    $("closeRiderTesting").addEventListener("click", () => $("riderTestingOverlay").classList.add("hidden"));
+    $("cancelRiderTesting").addEventListener("click", () => $("riderTestingOverlay").classList.add("hidden"));
+    $("riderTestingOverlay").addEventListener("click", event => {
+      if (event.target === $("riderTestingOverlay")) $("riderTestingOverlay").classList.add("hidden");
+    });
+    $("retryRiderLoad").addEventListener("click", () => launchRiderTesting(true));
+    $("riderGuessForm").addEventListener("submit", submitRiderGuess);
+    $("revealRider").addEventListener("click", revealRiderAnswer);
+    $("nextRiderClip").addEventListener("click", startRiderRound);
+    $("nextRiderClipQuick").addEventListener("click", startRiderRound);
 
     // The home screen is the default entry point for GitHub Pages.
     syncDifficultyControls();

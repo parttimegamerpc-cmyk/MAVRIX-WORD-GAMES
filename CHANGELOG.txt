@@ -1,0 +1,10 @@
+MAVRIX — Guess the Rider update
+
+- Added a fourth home-screen game: Guess the Rider.
+- Added a first-open testing notice explaining that the mode may not work reliably yet.
+- Added a video guessing screen with attempts, answer checking, reveal/skip and next-clip controls.
+- Added automatic discovery of supported video files inside the public GitHub `rider clips` folder on standard GitHub Pages URLs.
+- Added filename parsing for `rider<number>_Rider Name.mp4` (also supports WebM, MOV and M4V).
+- Added an empty `rider-clips.json` fallback template for custom domains or manual clip lists.
+- Added setup notes inside the `rider clips` folder.
+- Existing Wordle, Hangman, Anagram, word bank and Easy/Hard settings remain intact.
